@@ -2,7 +2,23 @@ diff --git a/node_modules/onnxruntime-react-native/android/CMakeLists.txt b/node
 index 2f814e8..db18147 100644
 --- a/node_modules/onnxruntime-react-native/android/CMakeLists.txt
 +++ b/node_modules/onnxruntime-react-native/android/CMakeLists.txt
-@@ -87,6 +87,9 @@ set_target_properties(
+@@ -36,10 +36,14 @@ endif()
+ find_package(fbjni REQUIRED CONFIG)
+ find_package(ReactAndroid REQUIRED CONFIG)
+ 
++# Search only the bundled AAR: without NO_DEFAULT_PATH a host (desktop)
++# libonnxruntime.so on PATH can win and fail to link for Android.
+ find_library(
+   onnxruntime-lib onnxruntime
+   PATHS ${onnxruntime_link_DIRS}
+-  NO_CMAKE_FIND_ROOT_PATH)
++  NO_DEFAULT_PATH
++  NO_CMAKE_FIND_ROOT_PATH
++  REQUIRED)
+ 
+ set(RN_INCLUDES
+     "${NODE_MODULES_DIR}/react-native/React"
+@@ -87,6 +91,9 @@ set_target_properties(
               CXX_EXTENSIONS OFF
               POSITION_INDEPENDENT_CODE ON)
  
