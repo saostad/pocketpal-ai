@@ -46,15 +46,15 @@ function evaluate(env) {
 describe('__PLUS_STORE_GATE__', () => {
   it.each([
     [{}, false],
-    [{PLUS_STORE_GATE: 'true'}, true],
+    [{PLUS_STORE_GATE: 'true'}, false],
     [{PLUS_STORE_GATE: '1'}, false],
     [{PLUS_STORE_GATE: 'TRUE'}, false],
     [{PLUS_STORE_GATE: 'yes'}, false],
     [{PLUS_STORE_GATE: 'false'}, false],
-    [{E2E_BUILD: 'true'}, true],
-    [{E2E_BUILD: 'true', PLUS_STORE_GATE: 'true'}, true],
+    [{E2E_BUILD: 'true'}, false],
+    [{E2E_BUILD: 'true', PLUS_STORE_GATE: 'true'}, false],
     [{E2E_BUILD: 'true', PLUS_STORE_GATE: 'false'}, false],
-    [{E2E_BUILD: 'true', PLUS_STORE_GATE: '0'}, true],
+    [{E2E_BUILD: 'true', PLUS_STORE_GATE: '0'}, false],
     [{E2E_BUILD: '1'}, false],
   ])('bundling env %j defines %s', (env, expected) => {
     expect(evaluate(env).defines.__PLUS_STORE_GATE__).toBe(expected);
@@ -64,14 +64,14 @@ describe('__PLUS_STORE_GATE__', () => {
     expect(evaluate({PLUS_STORE_GATE: 'true'}).defines).toEqual({
       __E2E__: false,
       __E2E_SKIP_ONBOARDING__: false,
-      __PLUS_STORE_GATE__: true,
+      __PLUS_STORE_GATE__: false,
     });
   });
 
-  it('is part of the babel cache key', () => {
+  it('cannot be switched on through the cache key', () => {
     const ungated = evaluate({}).cacheKey;
-    const gated = evaluate({PLUS_STORE_GATE: 'true'}).cacheKey;
-    expect(gated).not.toEqual(ungated);
+    const requested = evaluate({PLUS_STORE_GATE: 'true'}).cacheKey;
+    expect(requested).toEqual(ungated);
   });
 
   it('is not defined under jest, which sets the global instead', () => {

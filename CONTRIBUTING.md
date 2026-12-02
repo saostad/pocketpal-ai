@@ -42,6 +42,8 @@ We highly encourage testing your changes before submitting a pull request.
 
 ### Build flags
 
+> **Fork note:** in this fork the gate is hard-disabled in `babel.config.js`, so every Plus feature is always unlocked and `PLUS_STORE_GATE` has no effect. The Android app id is `com.pocketpalai.unlocked`, so it installs next to the official app.
+
 `PLUS_STORE_GATE` is an environment variable of the command that bundles the JS, not a `.env` key.
 
 - Unset (the default): every PocketPal Plus feature is free and no purchase UI appears.
