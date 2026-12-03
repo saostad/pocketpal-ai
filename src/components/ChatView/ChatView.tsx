@@ -73,6 +73,7 @@ import {
   L10nContext,
 } from '../../utils';
 import {hasVideoCapability} from '../../utils/pal-capabilities';
+import {composerColors} from '../ChatInput/composerColors';
 
 import {
   Message,
@@ -1161,9 +1162,7 @@ export const ChatView = observer(
     }, []);
 
     // ============ COMPUTED VALUES ============
-    const inputBackgroundColor = activePal?.color?.[1]
-      ? activePal.color?.[1]
-      : theme.colors.surface;
+    const inputBackgroundColor = composerColors(theme, activePal).background;
 
     // Soft cap: warn the user before the 5th HTML preview in this session.
     // Memory pressure on budget Android becomes a hazard above 5 WebViews;

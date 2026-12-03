@@ -42,6 +42,8 @@ export interface TokenColors {
   mutedLight: string;
   // Design-system `Color/Secondary/Default` — small DS button surface.
   secondaryDefault: string;
+  // Chat input box surface. Dark theme uses it in place of the Pal colors.
+  composerSurface: string;
 
   // MD3 extras
   surfaceDisabled: string;

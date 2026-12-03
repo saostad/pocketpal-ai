@@ -42,6 +42,7 @@ import {
 import {MessageType} from '../../utils/types';
 import {L10nContext, UserContext} from '../../utils';
 import {t} from '../../locales';
+import {composerColors} from './composerColors';
 
 import {
   SendButton,
@@ -418,7 +419,7 @@ export const ChatInput = observer(
       outputRange: ['0deg', '180deg'],
     });
 
-    const onSurfaceColor = currentActivePal?.color?.[0] || theme.colors.text;
+    const onSurfaceColor = composerColors(theme, currentActivePal).foreground;
     const onSurfaceColorVariant = onSurfaceColor + '55'; // for disabled state or placeholder text
     // // Plus button state
     const isPlusButtonEnabled = !isStreaming && isVisionEnabled;
@@ -598,8 +599,8 @@ export const ChatInput = observer(
                             ? theme.colors.inverseOnSurface
                             : theme.colors.inverseSurface,
                       },
-                      currentActivePal?.color && {
-                        backgroundColor: currentActivePal?.color?.[0],
+                      (currentActivePal?.color || theme.dark) && {
+                        backgroundColor: onSurfaceColor,
                       },
                     ]}
                     onPress={onPalBtnPress}

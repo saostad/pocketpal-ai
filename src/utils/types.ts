@@ -292,6 +292,8 @@ export interface SemanticColors {
   mutedLight: string;
   // Figma `Color/Secondary/Default` — small DS button surface.
   secondaryDefault: string;
+  // Chat input box surface. Dark theme uses it in place of the Pal colors.
+  composerSurface: string;
 
   // Interactive states
   stateLayerOpacity: number;
