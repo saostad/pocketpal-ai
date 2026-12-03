@@ -160,7 +160,15 @@ function openersAt(code: string, offset: number): Opener[] {
     const c = code[i];
     if (c === '{') {
       stack.push({
-        head: code.slice(headStart, i).replace(/\s+/g, ' ').trim(),
+        // Preprocessor lines (an `#ifdef` right before an `if`) are not part
+        // of the statement head.
+        head: code
+          .slice(headStart, i)
+          .split('\n')
+          .filter(line => !/^\s*#/.test(line))
+          .join(' ')
+          .replace(/\s+/g, ' ')
+          .trim(),
         bodyStart: i + 1,
       });
       headStart = i + 1;
@@ -224,6 +232,49 @@ function returnsUnlessIntegerDot(code: string, fn: Opener): boolean {
   });
 }
 
+const MAX_CALLER_DEPTH = 3;
+
+/**
+ * Whether code at `offset` runs only on a device with integer dot: inside a
+ * gated block, in a function that returns early without it, or in a helper
+ * whose every call site is itself gated.
+ */
+function gatedAt(code: string, offset: number, depth = 0): boolean {
+  const openers = openersAt(code, offset);
+  const gatedBlock = openers.some(o => {
+    const m = o.head.match(/^(?:else\s+)?if\s*\(([\s\S]*)\)$/);
+    return !!m && isGateCondition(m[1]);
+  });
+  if (gatedBlock) {
+    return true;
+  }
+  const fn = openers.find(o => FUNCTION_HEAD.test(o.head));
+  if (!fn) {
+    return false;
+  }
+  if (returnsUnlessIntegerDot(code, fn)) {
+    return true;
+  }
+  const helper = fn.head.match(/^static\s+void\s+(\w+)\s*\(/);
+  if (!helper || depth >= MAX_CALLER_DEPTH) {
+    return false;
+  }
+  const calls = [...code.matchAll(new RegExp(`\\b${helper[1]}\\s*\\(`, 'g'))]
+    .map(match => match.index ?? 0)
+    // Neither the definition (or a declaration) nor a recursive call counts.
+    .filter(index => !/\bvoid\s+$/.test(code.slice(0, index)))
+    .filter(
+      index =>
+        !(
+          index >= fn.bodyStart &&
+          index < fn.bodyStart + bodyOf(code, fn.bodyStart).length
+        ),
+    );
+  return (
+    calls.length > 0 && calls.every(index => gatedAt(code, index, depth + 1))
+  );
+}
+
 /**
  * Programs whose load site in ggml-opencl.cpp can run on a device without
  * cl_khr_integer_dot_product. A failed build there is fatal (`exit(1)`).
@@ -239,15 +290,7 @@ function ungatedIntegerDotLoads(
         new RegExp(`#include\\s+"${program.replace('.', '\\.')}\\.h"`, 'g'),
       ),
     ].map(match => match.index ?? 0);
-    return sites.some(site => {
-      const openers = openersAt(code, site);
-      const gatedBlock = openers.some(o => {
-        const m = o.head.match(/^(?:else\s+)?if\s*\(([\s\S]*)\)$/);
-        return !!m && isGateCondition(m[1]);
-      });
-      const fn = openers.find(o => FUNCTION_HEAD.test(o.head));
-      return !gatedBlock && !(fn && returnsUnlessIntegerDot(code, fn));
-    });
+    return sites.some(site => !gatedAt(code, site));
   });
 }
 
@@ -360,6 +403,13 @@ static void load_cl_kernels(ggml_backend_opencl_context *backend_ctx) {
 }
 `;
 
+const HELPER = `static void load_x(ggml_backend_opencl_context * backend_ctx) {
+    const std::string kernel_src {
+        #include "gemm_x_dp4a.cl.h"
+    };
+}
+`;
+
 describe('ungatedIntegerDotLoads', () => {
   const P = 'gemm_x_dp4a.cl';
 
@@ -416,6 +466,25 @@ static void load_x(ggml_backend_opencl_context * backend_ctx) {
     }
 }`,
     ],
+    ['a helper never called', HELPER],
+    [
+      'a helper with one ungated call among gated ones',
+      `${HELPER}static void load_all(ggml_backend_opencl_context * backend_ctx) {
+    if (backend_ctx->has_integer_dot) {
+        load_x(backend_ctx);
+    }
+    load_x(backend_ctx);
+}`,
+    ],
+    [
+      'a helper called from a function whose early return ignores integer dot',
+      `${HELPER}static void load_all(ggml_backend_opencl_context * backend_ctx) {
+    if (backend_ctx->gpu_family != GPU_FAMILY::ADRENO) {
+        return;
+    }
+    load_x(backend_ctx);
+}`,
+    ],
   ])('flags %s', (_name, cpp) => {
     expect(ungatedIntegerDotLoads(cpp, [P])).toEqual([P]);
   });
@@ -463,6 +532,25 @@ static void load_x(ggml_backend_opencl_context * backend_ctx) {
         const std::string kernel_src {
             #include "${P}.h"
         };
+    }
+}`,
+    ],
+    [
+      'a gated block right after an #ifdef line',
+      load(
+        P,
+        '#ifdef GGML_OPENCL_USE_ADRENO_KERNELS\n    if (backend_ctx->gpu_family == ADRENO && backend_ctx->has_integer_dot) {',
+      ),
+    ],
+    [
+      'a helper whose every call is gated',
+      `${HELPER}static void load_all(ggml_backend_opencl_context * backend_ctx) {
+    if (!backend_ctx->has_integer_dot) {
+        return;
+    }
+    load_x(backend_ctx);
+    if (more) {
+        load_x(backend_ctx);
     }
 }`,
     ],
