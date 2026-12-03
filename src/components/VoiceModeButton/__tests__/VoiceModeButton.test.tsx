@@ -3,7 +3,9 @@ import React from 'react';
 import {runInAction} from 'mobx';
 
 import {fireEvent, render} from '../../../../jest/test-utils';
+import {useTheme} from '../../../hooks/useTheme';
 import {modelStore, voiceModeStore} from '../../../store';
+import {darkTheme} from '../../../utils/theme';
 
 import {VoiceModeButton} from '../VoiceModeButton';
 
@@ -72,6 +74,20 @@ describe('VoiceModeButton', () => {
     expect(button.props.accessibilityLabel).toBe('Start voice mode');
     expect(button.props.accessibilityHint).toBeUndefined();
     expect(button).toHaveStyle({backgroundColor: '#333333'});
+  });
+
+  it('uses a soft dark fill, not the near-white primary, in dark theme', () => {
+    const mockedUseTheme = useTheme as jest.Mock;
+    const previous = mockedUseTheme();
+    mockedUseTheme.mockReturnValue(darkTheme);
+    try {
+      const {getByTestId} = render(<VoiceModeButton onPress={jest.fn()} />);
+      expect(getByTestId('voice-mode-button')).toHaveStyle({
+        backgroundColor: darkTheme.colors.composerControl,
+      });
+    } finally {
+      mockedUseTheme.mockReturnValue(previous);
+    }
   });
 
   it('is disabled while the model loads', () => {

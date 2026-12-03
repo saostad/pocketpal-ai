@@ -39,10 +39,16 @@ export const VoiceModeButton: React.FC<VoiceModeButtonProps> = observer(
           },
           icon: theme.colors.onSurface,
         }
-      : {
-          button: {backgroundColor: theme.colors.primary},
-          icon: theme.colors.onPrimary,
-        };
+      : theme.dark
+        ? {
+            // The primary fill is near-white; on the dark composer it glared.
+            button: {backgroundColor: theme.colors.composerControl},
+            icon: theme.colors.onSurface,
+          }
+        : {
+            button: {backgroundColor: theme.colors.primary},
+            icon: theme.colors.onPrimary,
+          };
 
     return (
       <Pressable

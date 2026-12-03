@@ -294,6 +294,8 @@ export interface SemanticColors {
   secondaryDefault: string;
   // Chat input box surface. Dark theme uses it in place of the Pal colors.
   composerSurface: string;
+  /** Fill of filled controls on the composer (Pal button, Think chip, voice). */
+  composerControl: string;
 
   // Interactive states
   stateLayerOpacity: number;

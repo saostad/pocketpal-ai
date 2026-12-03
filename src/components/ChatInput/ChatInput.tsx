@@ -419,7 +419,8 @@ export const ChatInput = observer(
       outputRange: ['0deg', '180deg'],
     });
 
-    const onSurfaceColor = composerColors(theme, currentActivePal).foreground;
+    const composer = composerColors(theme, currentActivePal);
+    const onSurfaceColor = composer.foreground;
     const onSurfaceColorVariant = onSurfaceColor + '55'; // for disabled state or placeholder text
     // // Plus button state
     const isPlusButtonEnabled = !isStreaming && isVisionEnabled;
@@ -600,7 +601,7 @@ export const ChatInput = observer(
                             : theme.colors.inverseSurface,
                       },
                       (currentActivePal?.color || theme.dark) && {
-                        backgroundColor: onSurfaceColor,
+                        backgroundColor: composer.control,
                       },
                     ]}
                     onPress={onPalBtnPress}
@@ -610,7 +611,13 @@ export const ChatInput = observer(
                       style={{
                         transform: [{rotate: rotateInterpolate}],
                       }}>
-                      <ChevronUpIcon stroke={inputBackgroundColor} />
+                      <ChevronUpIcon
+                        stroke={
+                          currentActivePal?.color || theme.dark
+                            ? composer.onControl
+                            : inputBackgroundColor
+                        }
+                      />
                     </Animated.View>
                   </TouchableOpacity>
 
@@ -647,7 +654,7 @@ export const ChatInput = observer(
                     testID="thinking-toggle"
                     style={[
                       styles.thinkingToggleLeft,
-                      isThinkingEnabled && {backgroundColor: onSurfaceColor},
+                      isThinkingEnabled && {backgroundColor: composer.control},
                       {borderColor: onSurfaceColorVariant},
                     ]}
                     onPress={() =>
@@ -676,7 +683,7 @@ export const ChatInput = observer(
                       height={14}
                       stroke={
                         isThinkingEnabled
-                          ? inputBackgroundColor
+                          ? composer.onControl
                           : onSurfaceColorVariant
                       }
                       strokeWidth={2}
@@ -687,7 +694,7 @@ export const ChatInput = observer(
                       style={[
                         styles.thinkingToggleText,
                         isThinkingEnabled
-                          ? {color: inputBackgroundColor}
+                          ? {color: composer.onControl}
                           : {color: onSurfaceColorVariant},
                       ]}>
                       {supportsEffort && isThinkingEnabled && reasoningEffort
@@ -732,7 +739,7 @@ export const ChatInput = observer(
                     style={[
                       styles.compactVideoButton,
                       {
-                        backgroundColor: onSurfaceColor,
+                        backgroundColor: composer.control,
                       },
                     ]}
                     onPress={onStartCamera}

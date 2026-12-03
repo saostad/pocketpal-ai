@@ -4,8 +4,12 @@ import type {Theme} from '../../utils/types';
 export interface ComposerColors {
   /** The input box surface. */
   background: string;
-  /** Text and icons on it; also the fill of the Pal button and Think chip. */
+  /** Text and icons on it. */
   foreground: string;
+  /** Fill of the filled controls (Pal button, active Think chip). */
+  control: string;
+  /** Icons and text on those controls. */
+  onControl: string;
 }
 
 /**
@@ -21,10 +25,11 @@ export function composerColors(
     return {
       background: theme.colors.composerSurface,
       foreground: theme.colors.onSurface,
+      control: theme.colors.composerControl,
+      onControl: theme.colors.onSurface,
     };
   }
-  return {
-    background: pal?.color?.[1] || theme.colors.surface,
-    foreground: pal?.color?.[0] || theme.colors.text,
-  };
+  const background = pal?.color?.[1] || theme.colors.surface;
+  const foreground = pal?.color?.[0] || theme.colors.text;
+  return {background, foreground, control: foreground, onControl: background};
 }

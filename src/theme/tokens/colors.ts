@@ -66,6 +66,7 @@ export const lightColors: TokenColors = {
   // small DS buttons (back chevron, audio glyph) over the muted canvas.
   secondaryDefault: '#f3f2f2',
   composerSurface: LIGHT_SURFACE,
+  composerControl: LIGHT_ON_SURFACE,
   // MD3 extras
   surfaceDisabled: withOpacity('#fcfcfc', 0.12),
   onSurfaceDisabled: withOpacity('#333333', 0.38),
@@ -206,6 +207,8 @@ export const darkColors: TokenColors = {
   secondaryDefault: '#2a2928',
   // A raised gray over the black canvas, like other chat apps' dark composers.
   composerSurface: '#2a2a2a',
+  // One step above the composer, so filled controls read without glaring.
+  composerControl: '#404040',
   // MD3 extras
   surfaceDisabled: withOpacity('#333333', 0.12),
   onSurfaceDisabled: withOpacity('#e5e5e6', 0.38),
