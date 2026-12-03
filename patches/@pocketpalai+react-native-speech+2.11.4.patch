@@ -1,0 +1,16 @@
+diff --git a/node_modules/@pocketpalai/react-native-speech/android/src/main/java/com/pocketpalai/speech/RNSpeechModule.kt b/node_modules/@pocketpalai/react-native-speech/android/src/main/java/com/pocketpalai/speech/RNSpeechModule.kt
+index 30fdceb..fef3af3 100644
+--- a/node_modules/@pocketpalai/react-native-speech/android/src/main/java/com/pocketpalai/speech/RNSpeechModule.kt
++++ b/node_modules/@pocketpalai/react-native-speech/android/src/main/java/com/pocketpalai/speech/RNSpeechModule.kt
+@@ -50,9 +50,9 @@ class RNSpeechModule(reactContext: ReactApplicationContext) :
+     // Covers synthesis and LLM waits between chunks without taking focus again.
+     private const val HELD_FOCUS_IDLE_MS = 5000L
+ 
++    // No default rate or pitch: Android then uses the user's system TTS
++    // settings. 0.5 is iOS's normal rate but half speed on Android.
+     private val defaultOptions: Map<String, Any> = mapOf(
+-      "rate" to 0.5f,
+-      "pitch" to 1.0f,
+       "volume" to 1.0f,
+       "ducking" to false,
+       "language" to Locale.getDefault().toLanguageTag()
