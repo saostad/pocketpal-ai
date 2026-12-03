@@ -18,6 +18,10 @@ const VOICE: Voice = {
   language: 'en-US',
 };
 
+/** Everything the OS stream was given, in order. */
+const appended = (stream: {append: jest.Mock}) =>
+  stream.append.mock.calls.map(([text]) => text).join('');
+
 const flush = async () => {
   for (let i = 0; i < 5; i++) {
     await new Promise(r => setImmediate(r));
@@ -95,14 +99,25 @@ describe('SystemEngine.play', () => {
     expect(Speech.getAvailableVoices).not.toHaveBeenCalled();
   });
 
-  it('appends the whole text once to a one-shot stream, never Speech.speak', async () => {
+  it('appends the whole text to a one-shot stream, never Speech.speak', async () => {
     await new SystemEngine().play('One. Two. Three.', VOICE);
 
     const [stream] = __getCreatedStreams();
-    expect(stream!.append).toHaveBeenCalledTimes(1);
-    expect(stream!.append).toHaveBeenCalledWith('One. Two. Three.');
+    expect(appended(stream!)).toBe('One. Two. Three.');
     expect(stream!.finalize).toHaveBeenCalledTimes(1);
     expect(Speech.speak).not.toHaveBeenCalled();
+  });
+
+  it('strips markdown before the OS engine sees the text', async () => {
+    await new SystemEngine().play(
+      '## Venus news\n\n**NASA** is going back. See [Futurism](https://f.com).\n- `code` item\n',
+      VOICE,
+    );
+
+    const [stream] = __getCreatedStreams();
+    const spoken = appended(stream!);
+    expect(spoken).toContain('NASA is going back. See Futurism.');
+    expect(spoken).not.toMatch(/[*#`[\]]|https?:|^- /m);
   });
 
   it('resolves only when the stream finalize resolves (end of audio)', async () => {
@@ -158,18 +173,31 @@ describe('SystemEngine streaming', () => {
     await flush();
 
     const [stream] = __getCreatedStreams();
-    expect(stream!.append).toHaveBeenCalledTimes(2);
     expect(stream!.append).toHaveBeenNthCalledWith(1, 'Hello world. ');
-    expect(stream!.append).toHaveBeenNthCalledWith(2, 'How are you?');
+    // The unfinished sentence waits in the markdown buffer for finalize.
+    expect(appended(stream!)).toBe('Hello world. ');
+    await handle.finalize();
+    expect(appended(stream!)).toBe('Hello world. How are you?');
+  });
+
+  it('strips markdown split across streamed chunks', async () => {
+    const handle = new SystemEngine().playStreaming(VOICE);
+
+    handle.appendText('This is **bo');
+    handle.appendText('ld** text. Next.');
+    await handle.finalize();
+
+    const [stream] = __getCreatedStreams();
+    expect(appended(stream!)).toBe('This is bold text. Next.');
   });
 
   it('appends arriving after acquire go straight to the stream', async () => {
     const handle = new SystemEngine().playStreaming(VOICE);
     await flush();
 
-    handle.appendText('Later.');
+    handle.appendText('Later. ');
     const [stream] = __getCreatedStreams();
-    expect(stream!.append).toHaveBeenCalledWith('Later.');
+    expect(stream!.append).toHaveBeenCalledWith('Later. ');
   });
 
   it('finalize forwards to the lib stream', async () => {

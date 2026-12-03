@@ -127,6 +127,9 @@ export default Speech;
 
 export const onAudioInterruption = jest.fn(() => ({remove: jest.fn()}));
 
+/** The library's real markdown stripper, so tests check actual output. */
+export {createMarkdownStreamBuffer} from '../../../node_modules/@pocketpalai/react-native-speech/lib/module/utils/stripMarkdown';
+
 /** Mirror of the fork's `TTSEngine` enum — minimum surface used by tests. */
 export enum TTSEngine {
   OS_NATIVE = 'os-native',

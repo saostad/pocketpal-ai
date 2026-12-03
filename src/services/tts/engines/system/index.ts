@@ -1,9 +1,43 @@
-import Speech, {TTSEngine} from '@pocketpalai/react-native-speech';
+import Speech, {
+  TTSEngine,
+  createMarkdownStreamBuffer,
+} from '@pocketpalai/react-native-speech';
 
 import {l10n} from '../../../../locales';
 import {createEngineStreamingHandle} from '../../streamingHandle';
 import type {Engine, StreamOptions, StreamingHandle, Voice} from '../../types';
 import {getSystemVoices} from './voices';
+
+/**
+ * The neural engines strip markdown inside the library; the OS path sends
+ * text to the platform engine as is, so `**`, `#` and list markers were read
+ * aloud. Strip it here, streaming-safe, before the OS engine sees it.
+ */
+function withMarkdownStripped(
+  inner: StreamingHandle,
+  streamOpts?: StreamOptions,
+): StreamingHandle {
+  const buffer = createMarkdownStreamBuffer({
+    firstChunk: streamOpts?.firstChunk,
+    firstChunkMaxWords: streamOpts?.firstChunkMaxWords,
+  });
+  return {
+    appendText(chunk: string) {
+      const plain = buffer.push(chunk);
+      if (plain) {
+        inner.appendText(plain);
+      }
+    },
+    async finalize() {
+      const rest = buffer.flush();
+      if (rest) {
+        inner.appendText(rest);
+      }
+      await inner.finalize();
+    },
+    cancel: () => inner.cancel(),
+  };
+}
 
 /**
  * Thin wrapper around the OS native TTS path exposed by
@@ -40,7 +74,9 @@ export class SystemEngine implements Engine {
    * the last utterance's audio ends (or a `Speech.stop()` settles it).
    */
   async play(text: string, voice: Voice): Promise<void> {
-    const handle = createEngineStreamingHandle(this, voice.id);
+    const handle = withMarkdownStripped(
+      createEngineStreamingHandle(this, voice.id),
+    );
     handle.appendText(text);
     await handle.finalize();
   }
@@ -50,7 +86,10 @@ export class SystemEngine implements Engine {
     waitFor?: Promise<void>,
     streamOpts?: StreamOptions,
   ): StreamingHandle {
-    return createEngineStreamingHandle(this, voice.id, streamOpts, waitFor);
+    return withMarkdownStripped(
+      createEngineStreamingHandle(this, voice.id, streamOpts, waitFor),
+      streamOpts,
+    );
   }
 
   async stop(): Promise<void> {
